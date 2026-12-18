@@ -62,14 +62,14 @@ If you want to distribute Termi to others with an official `.exe` Windows Instal
 This script will:
 - Read your exact version configuration from `wails.json`.
 - Spin up the Wails NSIS installer-compiler.
-- Generate and auto-rename your binaries dynamically into `build/bin/` (e.g. `Termi-v7.5.0.exe` and `Termi-v7.5.0-setup.exe`).
+- Generate and auto-rename your binaries dynamically into `build/bin/` (e.g. `Termi-v7.6.0.exe` and `Termi-v7.6.0-setup.exe`).
 
 ### Windows SmartScreen ("Safe to Run")
-Like all Windows applications downloaded from the web, end-users will be presented with a blue **"Windows protected your PC"** popup natively. To bypass this, Windows **strictly requires** you to physically cryptographically sign the `Termi-v7.5.0-setup.exe` executable using a purchased **Authenticode EV (Extended Validation) Code Signing Certificate** (from authorities like DigiCert, Sectigo, etc.).
+Like all Windows applications downloaded from the web, end-users will be presented with a blue **"Windows protected your PC"** popup natively. To bypass this, Windows **strictly requires** you to physically cryptographically sign the `Termi-v7.6.0-setup.exe` executable using a purchased **Authenticode EV (Extended Validation) Code Signing Certificate** (from authorities like DigiCert, Sectigo, etc.).
 
 Once you purchase a certificate, you can securely sign the installer using the Windows SDK:
 ```powershell
-signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /f mycert.pfx /p password build/bin/Termi-v7.5.0-setup.exe
+signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /f mycert.pfx /p password build/bin/Termi-v7.6.0-setup.exe
 ```
 
 ### Building Installers on GitHub Actions
@@ -136,6 +136,7 @@ Termi runs PowerShell via Windows ConPTY. Everything you can do in a normal term
 | Open new tab | Click **+** in the tab bar, or **Ctrl+Shift+T** |
 | Close tab | Click **✕** on the tab, or **Ctrl+Shift+W** |
 | Switch tabs | Click the tab title, **Ctrl+Tab** / **Ctrl+Shift+Tab**, or **Alt+1**–**Alt+9** |
+| Rename tab | Double-click the tab title, right-click the tab → **Rename tab**, or **Ctrl+Shift+F2**. **Enter** saves, **Escape** cancels, an empty name goes back to *Terminal N*. Names last until Termi closes |
 | Run a command | Type in the bottom command bar, press **Enter** |
 | Multi-line input | **Shift+Enter** in the command bar |
 | Copy selection | **Ctrl+C** (when text is selected), or Right-click > Copy |
@@ -316,7 +317,7 @@ folder** in Settings.
 
 The running version shows in two places:
 
-- The window title bar — `Termi v7.5.0`
+- The window title bar — `Termi v7.6.0`
 - **Settings** (**Ctrl+,**) — the footer, next to **Check for updates**
 
 Both read the version from `wails.json`, which is embedded into the binary at build
@@ -434,6 +435,7 @@ Press **F1** in the app for this list, searchable and always up to date.
 | **Ctrl+Shift+A** | Select all terminal output |
 | **Ctrl+Shift+T** | New tab |
 | **Ctrl+Shift+W** | Close the current tab |
+| **Ctrl+Shift+F2** | Rename the current tab |
 | **Ctrl+Tab** / **Ctrl+Shift+Tab** | Next / previous tab |
 | **Alt+1** … **Alt+9** | Jump to a tab by position |
 | **Ctrl+Z** | Undo an edit in the command bar |
