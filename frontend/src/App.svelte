@@ -52,7 +52,8 @@ import { onMount, tick } from "svelte";
         whatsNew,
     } from "./stores.js";
     import { registerShortcuts } from "./shortcuts.js";
-    import { MAX_TAB_NAME, normalizeTabName } from "./tabs.js";
+    import { normalizeTabName } from "./tabs.js";
+    import TabNameInput from "./TabNameInput.svelte";
     import {
         writeToTab,
         pasteToTab,
@@ -358,6 +359,12 @@ import { onMount, tick } from "svelte";
         editingKey = key;
     }
 
+    // Back to the terminal on screen. The tab being renamed may not be the active one (right-click
+    // renames any tab), and focusing its hidden terminal would send the next command there unseen.
+    function focusActiveTerminal() {
+        tabs.find((t) => t.id === activeTabId)?.term.focus();
+    }
+
     // Clearing editingKey first makes the blur that follows Enter or Escape a no-op,
     // so a name is never committed twice or committed after a cancel.
     function commitTabRename(key, value, refocus) {
@@ -367,31 +374,13 @@ import { onMount, tick } from "svelte";
         if (!tab) return; // closed while being renamed
         tab.name = normalizeTabName(value, tab.defaultName);
         tabs = tabs;
-        if (refocus) tab.term.focus();
+        if (refocus) focusActiveTerminal();
     }
 
     function cancelTabRename(key) {
         if (editingKey !== key) return;
         editingKey = null;
-        tabs.find((t) => t.key === key)?.term.focus();
-    }
-
-    function handleRenameKeydown(e, key) {
-        if (e.key === "Enter") {
-            e.preventDefault();
-            e.stopPropagation();
-            commitTabRename(key, e.currentTarget.value, true);
-        } else if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            cancelTabRename(key);
-        }
-    }
-
-    /** Svelte action: put the caret in the name box with the old name selected, ready to overtype. */
-    function selectOnMount(node) {
-        node.focus();
-        node.select();
+        focusActiveTerminal();
     }
 
     function handleTabContext(e, tab) {
@@ -1475,18 +1464,10 @@ import { onMount, tick } from "svelte";
                     on:contextmenu={(e) => handleTabContext(e, t)}
                 >
                     {#if t.key === editingKey}
-                        <!-- Clicks stay in the box: switching tabs would focus the terminal and end the edit. -->
-                        <input
-                            class="tab-title-input"
-                            data-shortcuts="off"
-                            maxlength={MAX_TAB_NAME}
+                        <TabNameInput
                             value={t.name}
-                            aria-label="Tab name"
-                            use:selectOnMount
-                            on:keydown={(e) => handleRenameKeydown(e, t.key)}
-                            on:blur={(e) => commitTabRename(t.key, e.currentTarget.value, false)}
-                            on:click|stopPropagation
-                            on:dblclick|stopPropagation
+                            on:commit={(e) => commitTabRename(t.key, e.detail.value, e.detail.viaKey)}
+                            on:cancel={() => cancelTabRename(t.key)}
                         />
                     {:else}
                         <span
