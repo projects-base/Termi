@@ -52,6 +52,8 @@ import { onMount, tick } from "svelte";
         whatsNew,
     } from "./stores.js";
     import { registerShortcuts } from "./shortcuts.js";
+    import { normalizeTabName } from "./tabs.js";
+    import TabNameInput from "./TabNameInput.svelte";
     import {
         writeToTab,
         pasteToTab,
@@ -78,6 +80,8 @@ import { onMount, tick } from "svelte";
     let activeTabId = null;
     let tabCounter = 1;
     let tabKeyCounter = 1;
+    // The `key` of the tab whose name is being edited in the tab bar, or null.
+    let editingKey = null;
 
     // Sessions we are closing or restarting deliberately. Closing a PTY makes the
     // backend emit terminal-closed, and that handler must not treat our own
@@ -249,13 +253,16 @@ import { onMount, tick } from "svelte";
             term.loadAddon(fitAddon);
             term.loadAddon(sa);
 
+            const defaultName = `Terminal ${tabCounter++}`;
             const newTab = {
                 // `key` identifies the tab in the UI for its whole life. `id` is the
                 // backend session, which changes when the shell restarts — keying the
                 // markup on it would tear down the div the terminal is attached to.
                 key: `tab-${tabKeyCounter++}`,
                 id: tabId,
-                name: `Terminal ${tabCounter++}`,
+                name: defaultName,
+                // What an emptied name goes back to.
+                defaultName,
                 cwd: "",
                 term,
                 fitAddon,
@@ -346,12 +353,56 @@ import { onMount, tick } from "svelte";
         }
     }
 
+    // --- TAB RENAME ---
+    // Names last for this session only; tabs are not restored on launch yet.
+    function startTabRename(key) {
+        editingKey = key;
+    }
+
+    // Back to the terminal on screen. The tab being renamed may not be the active one (right-click
+    // renames any tab), and focusing its hidden terminal would send the next command there unseen.
+    function focusActiveTerminal() {
+        tabs.find((t) => t.id === activeTabId)?.term.focus();
+    }
+
+    // Clearing editingKey first makes the blur that follows Enter or Escape a no-op,
+    // so a name is never committed twice or committed after a cancel.
+    function commitTabRename(key, value, refocus) {
+        if (editingKey !== key) return;
+        editingKey = null;
+        const tab = tabs.find((t) => t.key === key);
+        if (!tab) return; // closed while being renamed
+        tab.name = normalizeTabName(value, tab.defaultName);
+        tabs = tabs;
+        if (refocus) focusActiveTerminal();
+    }
+
+    function cancelTabRename(key) {
+        if (editingKey !== key) return;
+        editingKey = null;
+        focusActiveTerminal();
+    }
+
+    function handleTabContext(e, tab) {
+        e.preventDefault();
+        e.stopPropagation();
+        ctxMenuX = e.clientX;
+        ctxMenuY = e.clientY;
+        ctxMenuItems = [
+            { label: "Rename tab", shortcut: "Ctrl+Shift+F2", action: () => startTabRename(tab.key) },
+            { divider: true },
+            { label: "Close tab", shortcut: "Ctrl+Shift+W", action: () => closeTab(tab.id) },
+        ];
+        ctxMenuVisible = true;
+    }
+
     async function closeTab(tabId, e) {
         if(e) e.stopPropagation();
         disposeTabQueue(tabId);
         intentionalTeardown.add(tabId);
         await CloseTerminal(tabId);
         const idx = tabs.findIndex(t => t.id === tabId);
+        if (tabs[idx]?.key === editingKey) editingKey = null;
         // The backend also emits terminal-closed, which may have got here first;
         // both paths are guarded and Terminal.dispose() is idempotent.
         tabs[idx]?.term.dispose();
@@ -641,6 +692,10 @@ import { onMount, tick } from "svelte";
             },
             newTab: () => createNewTab(),
             closeTab: closeActiveTab,
+            renameTab: () => {
+                const tab = tabs.find((t) => t.id === activeTabId);
+                if (tab) startTabRename(tab.key);
+            },
             nextTab: () => cycleTab(1),
             prevTab: () => cycleTab(-1),
             switchTab: switchTabByIndex,
@@ -1402,9 +1457,31 @@ import { onMount, tick } from "svelte";
             {#each tabs as t (t.key)}
                 <!-- svelte-ignore a11y-click-events-have-key-events -->
                 <!-- svelte-ignore a11y-no-static-element-interactions -->
-                <div class="tab" class:active={t.id === activeTabId} on:click={() => switchTab(t.id)}>
-                    <span class="tab-title">{t.name}</span>
-                    <button class="tab-close" on:click={(e) => closeTab(t.id, e)}>✕</button>
+                <div
+                    class="tab"
+                    class:active={t.id === activeTabId}
+                    on:click={() => switchTab(t.id)}
+                    on:contextmenu={(e) => handleTabContext(e, t)}
+                >
+                    {#if t.key === editingKey}
+                        <TabNameInput
+                            value={t.name}
+                            on:commit={(e) => commitTabRename(t.key, e.detail.value, e.detail.viaKey)}
+                            on:cancel={() => cancelTabRename(t.key)}
+                        />
+                    {:else}
+                        <span
+                            class="tab-title"
+                            title="{t.name} (double-click to rename)"
+                            on:dblclick={() => startTabRename(t.key)}
+                        >{t.name}</span>
+                    {/if}
+                    <!-- mousedown would blur the name box first; the tab then shrinks and the ✕ slides out from under the click. -->
+                    <button
+                        class="tab-close"
+                        on:mousedown|preventDefault
+                        on:click={(e) => closeTab(t.id, e)}
+                    >✕</button>
                 </div>
             {/each}
             <button class="tab-new" on:click={() => createNewTab()} title="New tab (Ctrl+Shift+T)">+</button>

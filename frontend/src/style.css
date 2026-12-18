@@ -750,6 +750,20 @@ body {
     text-overflow: ellipsis;
 }
 
+.tab-title-input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text-primary);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 0 4px;
+    margin: -1px 0;
+    outline: none;
+}
+
 .tab-close {
     background: transparent;
     border: none;

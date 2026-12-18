@@ -12,6 +12,18 @@ implementation.
 The heading for a release has to be `## <version>`, three-part and with no `v`,
 or Termi will not find it and falls back to the commit subjects for that range.
 
+## 7.6.0 — 2026-12-18
+
+### Added
+
+- **Rename a tab.** Double-click a tab's title, right-click the tab and pick
+  **Rename tab**, or press **Ctrl+Shift+F2**, then type a name. **Enter** or
+  clicking away keeps it, **Escape** leaves the old one, and clearing it gives
+  the tab back its *Terminal N* name. While you type, keys stay in the name box,
+  so **Ctrl+L** and the other shortcuts will not clear the terminal or open a
+  panel. Names last until you close Termi; they are not remembered between
+  launches yet.
+
 ## 7.5.0 — 2026-10-17
 
 ### Added

@@ -27,6 +27,7 @@ export const SHORTCUTS = [
     { id: "closeTab", group: "Tabs", keys: "Ctrl+Shift+W", label: "Close current tab" },
     { id: "nextTab", group: "Tabs", keys: "Ctrl+Tab", label: "Next tab" },
     { id: "prevTab", group: "Tabs", keys: "Ctrl+Shift+Tab", label: "Previous tab" },
+    { id: "renameTab", group: "Tabs", keys: "Ctrl+Shift+F2", label: "Rename current tab" },
     { id: "switchTab", group: "Tabs", keys: "Alt+1 … Alt+9", label: "Jump to tab 1–9", manual: true },
 
     // --- Command bar ---
@@ -63,6 +64,17 @@ function matches(e, combo) {
 }
 
 /**
+ * Whether a key aimed at `target` should be treated as a shortcut. A field that is being typed in, such as the tab
+ * name box, opts out with data-shortcuts="off" so its keys stay text instead of clearing the terminal or opening panels.
+ *
+ * @param {EventTarget | null} target
+ * @returns {boolean}
+ */
+export function shouldHandleShortcut(target) {
+    return !(target instanceof Element && target.closest('[data-shortcuts="off"]'));
+}
+
+/**
  * Bind every non-manual shortcut that has a handler.
  * Uses the capture phase so shortcuts fire before xterm.js consumes the key.
  *
@@ -76,6 +88,8 @@ export function registerShortcuts(handlers) {
     }));
 
     const onKeyDown = (e) => {
+        if (!shouldHandleShortcut(e.target)) return;
+
         // Alt+1 … Alt+9 — jump straight to a tab
         if (handlers.switchTab && e.altKey && !e.ctrlKey && !e.shiftKey && /^[1-9]$/.test(e.key)) {
             e.preventDefault();
